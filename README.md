@@ -36,7 +36,8 @@ Each mission contains a configuration file inside the `.miz`. For the external c
 
 The manager can install the configuration the first time you open it. Select **Import MIZ Config** to read the configuration from the selected `.miz` and copy it to the target Saved Games instance. If this does not work, place the file manually. If both the server and client are installed on the same PC, make sure you select the correct Saved Games instance.
 
-<img width="1950" height="1197" alt="image" src="https://github.com/user-attachments/assets/ebe77550-2e8b-4a9d-b378-2a452986dacb" />
+<img width="2126" height="1336" alt="image" src="https://github.com/user-attachments/assets/8b00ba6d-0092-4112-89a4-2c19080a26ec" />
+
 
 ## Downloads
 
