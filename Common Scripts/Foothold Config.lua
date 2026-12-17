@@ -1377,6 +1377,29 @@ NoAIBlueSupplies = false
 -- @gui label="Disable Automatic BLUE Capture" disabledWhen="PvP:true"
 NoAIBlueCapture = false
 
+-- Capture on clear (4YA style).
+-- When every unit in a RED zone is destroyed, the zone becomes BLUE right away
+-- instead of going neutral and waiting for a supply or troop delivery.
+-- BLUE slots and airbase landing open up as soon as the capture fires.
+CaptureOnClearBlue = true
+
+-- Same as above but for RED retaking cleared BLUE zones.
+-- Leave false to keep RED using its normal supply-based capture.
+CaptureOnClearRed = false
+
+-- Seconds between the last unit dying and the capture firing.
+CaptureOnClearDelaySeconds = 5
+
+-- Rebuild cooldown.
+-- Any unit lost in a zone stops all repairs, rebuilds and upgrades there until
+-- this many seconds pass without another loss. Each new loss restarts the timer.
+-- Supply deliveries (cargo flights, convoys, crates) still arrive and are held;
+-- the held work starts once the cooldown ends. Repairs already in progress
+-- finish only after the cooldown ends.
+-- 0 disables the cooldown for that coalition.
+RedRebuildCooldownSeconds = 2700
+BlueRebuildCooldownSeconds = 0
+
 -- Allow BLUE players to enable or disable regular BLUE AI supply deliveries from the F10 radio menu.
 -- @gui disabledWhen="NoAIBlueSupplies|PvP:true"
 RadioMenuStopSupplies = false
