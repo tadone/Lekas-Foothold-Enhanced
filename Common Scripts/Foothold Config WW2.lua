@@ -1042,6 +1042,15 @@ if type(AllowedCsar) == "table" and AllowedCsar ~= defaultCsar then
     end
 end
 
+-- Capture on clear (4YA style). See Foothold Config.lua for details.
+CaptureOnClearBlue = true
+CaptureOnClearRed = false
+CaptureOnClearDelaySeconds = 5
+
+-- Rebuild cooldown. See Foothold Config.lua for details.
+RedRebuildCooldownSeconds = 2700
+BlueRebuildCooldownSeconds = 0
+
 FootholdConfigLoadedOk = true
 
 -- ============================================================================

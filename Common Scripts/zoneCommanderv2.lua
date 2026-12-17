@@ -55165,6 +55165,76 @@ function ZoneCommander:weedOutRemainingUnits(opts)
 			math.max(1, duration * scale)), templateUnits.samFamily, templateUnits.displayKey
 	end
 
+	-- Rebuild cooldown: any unit loss in a zone blocks all repairs, rebuilds and
+	-- upgrades there until RedRebuildCooldownSeconds / BlueRebuildCooldownSeconds
+	-- have passed since the most recent loss. Deliveries still arrive and are
+	-- held until the cooldown ends.
+	function ZoneCommander:_rebuildCooldownSeconds(side)
+		side = side or self.side
+		local value
+		if side == coalition.side.RED then
+			value = RedRebuildCooldownSeconds
+		elseif side == coalition.side.BLUE then
+			value = BlueRebuildCooldownSeconds
+		end
+		return math.max(0, tonumber(value) or 0)
+	end
+
+	function ZoneCommander:_resetRebuildCooldown()
+		self._rebuildCooldownUntil = nil
+		self._rebuildCooldownUnitCount = nil
+		self._rebuildCooldownSide = nil
+		self._deferredSupplyDeliveries = nil
+	end
+
+	function ZoneCommander:_observeRebuildCooldownLosses(now)
+		if self.side ~= self._rebuildCooldownSide then
+			self:_resetRebuildCooldown()
+			self._rebuildCooldownSide = self.side
+		end
+		-- Suspended zones despawn their groups; that is not combat loss.
+		if self.suspended or self._idleRestorePending or not self.active
+			or self:_rebuildCooldownSeconds() <= 0 then
+			self._rebuildCooldownUnitCount = nil
+			return
+		end
+		local alive = 0
+		for _, name in pairs(self.built or {}) do
+			if not string.find(name, "dismounted") then
+				local gr = Group.getByName(name)
+				if gr and gr:isExist() then
+					alive = alive + gr:getSize()
+				else
+					local st = StaticObject.getByName(name)
+					if st and st:isExist() and (st:getLife() or 0) >= 1 then alive = alive + 1 end
+				end
+			end
+		end
+		local previous = self._rebuildCooldownUnitCount
+		if previous and alive < previous then
+			now = now or timer.getAbsTime()
+			self._rebuildCooldownUntil = now + self:_rebuildCooldownSeconds()
+		end
+		self._rebuildCooldownUnitCount = alive
+	end
+
+	function ZoneCommander:isRebuildCooldownActive(now, refresh)
+		if refresh then self:_observeRebuildCooldownLosses(now) end
+		if self.side ~= self._rebuildCooldownSide then return false end
+		local untilAt = self._rebuildCooldownUntil
+		return untilAt ~= nil and (now or timer.getAbsTime()) < untilAt
+	end
+
+	function ZoneCommander:rebuildCooldownRemaining(now)
+		if not self:isRebuildCooldownActive(now) then return 0 end
+		return math.max(0, self._rebuildCooldownUntil - (now or timer.getAbsTime()))
+	end
+
+	function ZoneCommander:_deferSupplyDelivery()
+		local cap = math.max(1, self:_regularSupplyUpgradeCount() or 1)
+		self._deferredSupplyDeliveries = math.min(cap, (self._deferredSupplyDeliveries or 0) + 1)
+	end
+
 	function ZoneCommander:_regularSupplyLocalRecoveryCandidates(knownFilteredUpgrades)
 		if self._upgradeTemplateUnitCacheReadyVersion ~= UPGRADE_TEMPLATE_UNIT_CACHE_VERSION then
 			self:_cacheUpgradeTemplateUnitCounts()
@@ -55561,6 +55631,11 @@ function ZoneCommander:weedOutRemainingUnits(opts)
 		end
 
 		if side == coalition.side.RED then
+			if zoneCommander:isRebuildCooldownActive(now, true) then
+				zoneCommander:_deferSupplyDelivery()
+				if GlobalSettings.pvpEnabled ~= true then self:addFunds(side, 100) end
+				return true
+			end
 			local repairs, upgrades, filteredUpgrades = zoneCommander:_regularSupplyLocalRecoveryCandidates()
 			local target = repairs[1] or upgrades[1]
 			local delivered
@@ -55921,7 +55996,8 @@ function ZoneCommander:weedOutRemainingUnits(opts)
 							self:_cancelRegularSupplyLocalRecovery(zoneCommander, true, slot)
 						end
 					end
-					if jobs[slot] and now >= (job.completeAt or now) then
+					if jobs[slot] and now >= (job.completeAt or now)
+						and not zoneCommander:isRebuildCooldownActive(now, true) then
 						self:_finishRegularSupplyLocalRecovery(zoneCommander, now, slot, targetFacts, filteredUpgrades, builtMatch, configuredMatch)
 						recoveryUpgrades = nil
 					end
@@ -55932,6 +56008,7 @@ function ZoneCommander:weedOutRemainingUnits(opts)
 				and zoneCommander.active and not zoneCommander.suspended
 				and not zoneCommander.isHidden and next(zoneCommander.built or {}) ~= nil
 				and zoneCommander._regularSupplyStockSide == zoneCommander.side
+				and not zoneCommander:isRebuildCooldownActive(now)
 			then
 				local startedAny = false
 				local candidateLists = nil
@@ -55952,7 +56029,43 @@ function ZoneCommander:weedOutRemainingUnits(opts)
 					zoneCommander:updateLabel(zoneCommander.side)
 				end
 			end
+			if (zoneCommander._deferredSupplyDeliveries or 0) > 0 then
+				self:_releaseDeferredSupplyDeliveries(zoneCommander, now)
+			end
 		end
+	end
+
+	-- Apply deliveries that arrived during a rebuild cooldown, once it has ended.
+	function BattleCommander:_releaseDeferredSupplyDeliveries(zoneCommander, now)
+		if not zoneCommander.active or zoneCommander.suspended
+			or zoneCommander.side ~= zoneCommander._rebuildCooldownSide then
+			zoneCommander._deferredSupplyDeliveries = nil
+			return
+		end
+		if zoneCommander:isRebuildCooldownActive(now, true) then return end
+		local redRecovery = zoneCommander.side == coalition.side.RED and GlobalSettings.pvpEnabled ~= true
+		while (zoneCommander._deferredSupplyDeliveries or 0) > 0 do
+			local applied
+			if redRecovery then
+				local repairs, upgrades = zoneCommander:_regularSupplyLocalRecoveryCandidates()
+				local target = repairs[1] or upgrades[1]
+				if not target then
+					zoneCommander._deferredSupplyDeliveries = nil
+					return
+				end
+				applied = self:_startRedRegularSupplyLocalRecovery(zoneCommander, now, target, target.samFamily)
+				-- No free job slot yet: keep the rest for a later tick.
+				if not applied then return end
+			else
+				applied = zoneCommander:upgrade()
+				if not applied then
+					zoneCommander._deferredSupplyDeliveries = nil
+					return
+				end
+			end
+			zoneCommander._deferredSupplyDeliveries = zoneCommander._deferredSupplyDeliveries - 1
+		end
+		zoneCommander._deferredSupplyDeliveries = nil
 	end
 
 	function ZoneCommander:_updateRegularSupplyStock(now, trackLabelChange)
@@ -57625,7 +57738,14 @@ function ZoneCommander:weedOutRemainingUnits(opts)
 								trigger.action.outTextForCoalition(self.side, L10N:Format("LOGISTICS_RESUPPLY_NO_DEMAND", tostring(reward)), 5)
 							end
 						end
-						self:upgrade()
+						if self:isRebuildCooldownActive(nil, true) then
+							self:_deferSupplyDelivery()
+							trigger.action.outTextForCoalition(self.side, string.format(
+								"%s is still under fire. Supplies stored, rebuilding resumes in %d min.",
+								self.zone, math.ceil(self:rebuildCooldownRemaining() / 60)), 10)
+						else
+							self:upgrade()
+						end
 					end
 
 					if not keepCrate then crate:destroy() end
@@ -57800,6 +57920,8 @@ function ZoneCommander:weedOutRemainingUnits(opts)
 			end
 		end
 
+		self:_scheduleCaptureOnClear(previousSide)
+
 		if CaptureZoneIfNeutral then
 			CaptureZoneIfNeutral(self)
 		end
@@ -57832,6 +57954,31 @@ function ZoneCommander:weedOutRemainingUnits(opts)
 
 
 		self.battleCommander:_rebalanceRedDifficulty(self.zone, previousState)
+	end
+
+	-- Capture on clear: when every unit in a zone is destroyed, hand the zone
+	-- straight to the attacking coalition instead of leaving it neutral and
+	-- waiting for a supply/troop delivery. Controlled by CaptureOnClearBlue,
+	-- CaptureOnClearRed and CaptureOnClearDelaySeconds in Foothold Config.lua.
+	function ZoneCommander:_scheduleCaptureOnClear(previousSide)
+		local newSide
+		if previousSide == coalition.side.RED and CaptureOnClearBlue == true then
+			newSide = coalition.side.BLUE
+		elseif previousSide == coalition.side.BLUE and CaptureOnClearRed == true then
+			newSide = coalition.side.RED
+		end
+		if not newSide or self.isHidden or isCarrierZoneName(self.zone) then return end
+		if self._captureOnClearScheduled then return end
+		self._captureOnClearScheduled = true
+		local zc = self
+		local delay = math.max(1, tonumber(CaptureOnClearDelaySeconds) or 5)
+		timer.scheduleFunction(function()
+			zc._captureOnClearScheduled = nil
+			-- Only capture if nothing else claimed the zone in the meantime.
+			if zc.active and zc.side == 0 then
+				zc:capture(newSide)
+			end
+		end, nil, timer.getTime() + delay)
 	end
 
 	function ZoneCommander:_updateAdvanceCaptureEligibility(regularSupplyUpgradeTotal, regularSupplyBuiltCount)
@@ -58149,6 +58296,7 @@ function ZoneCommander:weedOutRemainingUnits(opts)
 	end
 
 	function ZoneCommander:_maintainBuiltState(builtMaintenanceNow)
+		self:_observeRebuildCooldownLosses()
 		if self.criticalObjects and #self.criticalObjects > 0 then
 			self:checkCriticalObjects()
 		end
@@ -59373,7 +59521,7 @@ function ZoneCommander:upgrade(silent, repairTargetName, upgradeTargetIndex, kno
 			rawBuiltCount = rawBuiltCount + 1
 			if not upgradeTargetIndex and (not repairTargetName or v == repairTargetName) and not string.find(v,"dismounted") then
 				local gr = GROUP:FindByName(v)
-				if gr then	
+				if gr then
 					local native = gr:GetDCSObject()
 					local currentSize = native and gr:GetSize(native)
 					local initialSize = currentSize and native:getInitialSize()
