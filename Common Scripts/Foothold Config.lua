@@ -17,6 +17,7 @@ FootholdConfigTrackedTableNames = {
     "TankerRadioSettings",
     "StartupFunds",
     "RedTemplateEnabled",
+    "BlueTemplateEnabled",
     "RedCapPlaneEnabled",
     "BlueCapPlaneEnabled",
     "RedCasPlaneEnabled",
@@ -79,6 +80,7 @@ FootholdConfigTrackedScalarNames = {
     "MaxBlueGroundGroupsPerZone",
     "DisableZonePatrol",
     "AdminCommands",
+    "DisableZeus",
     "PvPSeparateAircraftLists",
     "ewrs_enabled",
     "PlayerZoneSuppliesConsumeStock",
@@ -88,6 +90,7 @@ FootholdConfigTrackedScalarNames = {
     "NormalSupplyCapacity",
     "WarehouseSupplyCapacity",
     "CTLDSupplyCapacity",
+    "AllowCTLDBuildInZone",
     "CTLDCargoTrackingInterval",
     "ExtraRedRepairTimeLowPlayerCountPercent",
     "NightRewardPercent",
@@ -495,18 +498,41 @@ DisableZonePatrol = false
 RedTemplateEnabled = {
     ["SA-2"] = true, -- eras=Modern|Coldwar|Vietnam; SA-2 [All]
     ["SA-3"] = true, -- eras=Modern|Coldwar|Vietnam; SA-3 [All]
+    -- @gui disabledWhen="PvP:true" disabledValue="false"
     ["SA-5"] = true, -- eras=Modern|Coldwar; SA-5 [Modern/CW]
     ["SA-6"] = true, -- eras=Modern|Coldwar; SA-6 [Modern/CW]
     ["SA-8"] = true, -- eras=Modern|Coldwar; SA-8 [Modern/CW]
     ["SA-9"] = true, -- eras=Modern|Coldwar; SA-9 [Modern/CW]
     ["SA-13"] = true, -- eras=Modern|Coldwar; SA-13 [Modern/CW]
+    -- @gui disabledWhen="PvP:true" disabledValue="false"
     ["SA-15"] = true, -- eras=Modern|Coldwar; SA-15 [Modern/CW]
+    -- @gui disabledWhen="PvP:true" disabledValue="false"
     ["SA-19"] = true, -- eras=Modern|Coldwar; SA-19 [Modern/CW]
+    -- @gui disabledWhen="PvP:true" disabledValue="false"
     ["SA-10"] = true, -- eras=Modern|Coldwar; SA-10 [Modern/CW]
+    -- @gui disabledWhen="PvP:true" disabledValue="false"
     ["SA-11"] = true, -- eras=Modern|Coldwar; SA-11 [Modern/CW]
+    -- @gui disabledWhen="PvP:true" disabledValue="false"
     ["Tor M2"] = true, -- eras=Modern; Tor M2 [Modern]
+    -- @gui disabledWhen="PvP:true" disabledValue="false"
     ["Pantsir S1"] = true, -- eras=Modern; Pantsir S1 [Modern]
+    ["HQ-7"] = true, -- eras=Modern; HQ-7B [Modern]
 	["MANPAD"] = true, -- eras=Modern|Coldwar; MANPAD [Modern/CW]
+}
+
+-- Choose which BLUE SAM templates are allowed when the mission replaces or randomizes SAM groups.
+-- Untick a SAM type to prevent that template from being used.
+-- @gui label="BLUE SAM templates" editor="checkboxTable" rowLabel="comment" confirmSetRowsByEra="Select BLUE SAM templates based on Era?" installPolicy="replaceTable"
+BlueTemplateEnabled = {
+    ["HAWK"] = true, -- eras=Modern|Coldwar|Vietnam; HAWK [All]
+    ["NASAMS"] = true, -- eras=Modern; NASAMS [Modern]
+    -- @gui disabledWhen="PvP:true" disabledValue="false"
+    ["IRIS-T SLM"] = true, -- eras=Modern; IRIS-T SLM [Modern]
+    ["Avenger"] = true, -- eras=Modern|Coldwar|Vietnam; Avenger [All]
+    ["Roland"] = true, -- eras=Modern|Coldwar|Vietnam; Roland [All]
+    ["Gepard"] = true, -- eras=Modern|Coldwar|Vietnam; Gepard [All]
+    ["Vulcan"] = true, -- eras=Modern|Coldwar|Vietnam; Vulcan [All]
+    ["C-RAM"] = true, -- eras=Modern; C-RAM [Modern]
 }
 
 -- Turn this on to disable the system that coordinates when air-defense radars switch on.
@@ -554,11 +580,16 @@ BlueAiGroundSkill       = "Excellent" -- AI skill used for spawned BLUE zone gro
 -- Rows with a checkmark are available for AI spawning.
 -- @gui label="RED CAP Templates" editor="checkboxTable" rowLabel="comment" confirmSetRowsByEra="Select aircraft templates based on Era?" installPolicy="replaceTable"
 RedCapPlaneEnabled = {
+    -- @gui requiredValues="JF-17"
+    ["RED_JF17_CAP_SD10x4_PL5Ex2"] = true, -- eras=Modern; JF-17 Fox 3 CAP [Modern]
     -- @gui requiredValues="MiG-29S"
     -- @gui choiceDefaultWhen="Era:Modern"
     ["RED_MIG29S_CAP_R77x3_R27ET_R73x2"] = true, -- eras=Modern; MiG-29S Fox 3 CAP [Modern]
     -- @gui requiredValues="MiG-29S"
     ["RED_MIG29S_CAP_R77x2_R73x2_TANKSx3"] = true, -- eras=Modern; MiG-29S Fox 3 CAP [Modern]
+    ["RED_J-11A_CAP_PL12x6_R27ETx2_ECM"] = true, -- eras=Modern; J-11A PL-12 Fox 3 CAP [Modern]
+    ["RED_J-11A_CAP_R77x4_R27ETx2_R-73x2_ECM"] = true, -- eras=Modern; J-11A R-77 Fox 3 CAP [Modern]
+    ["RED_SU30_CAP_R77x6_R27ETx2_ECM"] = true, -- eras=Modern; Su-30 R-77 Fox 3 CAP [Modern]
     -- @gui requiredValues="Su-27"
     ["RED_SU27_CAP_R27Rx4_R27ER_R73x3_ECM"] = true, -- eras=Modern; Su-27 Fox 1 CAP [Modern]
     -- @gui requiredValues="Su-27"
@@ -568,6 +599,8 @@ RedCapPlaneEnabled = {
     ["RED_MIRAGE_F1CE_CAP_S530Fx2_MAGIC2x2"] = true, -- eras=Modern|Coldwar; Mirage F1CE Fox 1 CAP [Modern/CW]
     -- @gui requiredValues="Mirage-F1CE"
     ["RED_MIRAGE_F1CE_CAP_R530F_EMx2_MAGIC2x2"] = true, -- eras=Modern|Coldwar; Mirage F1CE Fox 1 CAP [Modern/CW]
+    -- @gui requiredValues="Mirage-F1EE"
+    ["RED_MIRAGE_F1EE_CAP_S530Fx2_MAGIC2x2_ECM"] = true, -- eras=Modern|Coldwar; Mirage F1EE Fox 1 CAP [Modern/CW]
     -- @gui requiredValues="MiG-29 Fulcrum"
     -- @gui choiceDefaultWhen="Era:Coldwar|Gulfwar"
     ["RED_MIG29A_CAP_R73x4_R27R2x"] = true, -- eras=Modern|Coldwar; MiG-29A R-27R Fox 1 CAP [Modern/CW]
@@ -1407,6 +1440,7 @@ RadioMenuStopSupplies = false
 -- This option is the legacy option. this won't be used if WarehouseLogistics = true
 -- @gui installPolicy="mergeRows" editor="checkboxTable"
 AllowedToCarrySupplies = {
+    ["MV-22B"]        = true,
     ["Ka-50"]         = false,
     ["Ka-50_3"]       = true,
     ["Mi-24P"]        = true,
@@ -1733,6 +1767,10 @@ AvailableShopItems = {
     ["intel"] = true, -- Satellite Intel
     ["zinf"] = true, -- Blue zone upgrade: Infantry
     ["zsam"] = true, -- eras=Modern; Blue zone upgrade: NASAMS
+    -- @gui visibleWhen="PvP:true"
+    ["zirist"] = true, -- eras=Modern; Blue zone upgrade: IRIS-T SLM
+    -- @gui visibleWhen="PvP:false"
+    ["ziristpve"] = true, -- eras=Modern; Blue zone upgrade: IRIS-T SLM
     ["zhawk"] = true, -- Blue zone upgrade: Hawk
     ["zavenger"] = true, -- Blue zone upgrade: Avenger
     ["zroland"] = true, -- Blue zone upgrade: Roland
@@ -1882,6 +1920,10 @@ ShopPrices = {
 	zvulcan       = 500, -- Blue zone upgrade: Vulcan
 	zcram         = 1500, -- Blue zone upgrade: C-RAM
 	zsam          = 2000, -- Blue zone upgrade: NASAMS
+	-- @gui visibleWhen="PvP:true"
+	zirist        = 3000, -- Blue zone upgrade: IRIS-T SLM
+	-- @gui visibleWhen="PvP:false"
+	ziristpve     = 2500, -- Blue zone upgrade: IRIS-T SLM
 	zlogc         = 5000, -- Blue Logistic Center [WH]
 	zwhrepair     = 2000, -- Repair Logistic Center (30 min)
 	-- @gui visibleWhen="PvP:false"
@@ -1935,6 +1977,10 @@ ShopRankRequirements = {
 	zvulcan       = 3, -- Blue zone upgrade: Vulcan
 	zcram         = 6, -- Blue zone upgrade: C-RAM
 	zsam          = 6,  -- Blue zone upgrade: NASAMS
+	-- @gui visibleWhen="PvP:true"
+	zirist        = 4,  -- Blue zone upgrade: IRIS-T SLM
+	-- @gui visibleWhen="PvP:false"
+	ziristpve     = 4,  -- Blue zone upgrade: IRIS-T SLM
 	zlogc          = 1,  -- Blue Logistic Center [WH]
 	-- @gui visibleWhen="PvP:false"
 	zsup3          = 2,  -- Add 3 supplies to zone
@@ -2012,6 +2058,12 @@ CTLDCost = true
  -- If true, Red side can use CTLD on a basic level.
 -- @gui disabledWhen="PvP:true" disabledValue="true"
 Allow_Red_CTLD = false
+
+-- In PvE, allow players to build from crates inside friendly campaign zones.
+-- CTLD FARPs stay restricted. Building at friendly CTLD-captured airbases stays available.
+-- PvP uses its existing build rules.
+-- @gui label="Allow CTLD Builds in Friendly Zones" disabledWhen="PvP:true"
+AllowCTLDBuildInZone = false
 
 -- Maximum distance in meters that unloaded CTLD troops can run toward a zone.
 -- Use a value between 2000 and 15000.
@@ -2250,6 +2302,7 @@ CTLDUnitCapabilities = {
     ["AH-64D_BLK_II"] = { false, false, 0, 0, 15, 400 },
     ["MH-60R"] = { true, true, 2, 20, 16, 3500 },
     ["CH-47Fbl1"] = { true, true, 5, 32, 20, 10800 },
+    ["MV-22B"] = { true, true, 4, 22, 20, 9000 },
     ["OH58D"] = { false, false, 0, 0, 14, 400 },
 }
 
@@ -2284,6 +2337,7 @@ AllowedCsar = {
     ["AH-6J"]         = 4,
     ["MH-60R"]        = 10,
     ["AH-6L"]         = 2,
+    ["MV-22B"]        = 22,
 }
 
 -- Chance (0-100) to spawn a downed pilot when the landing pilot has no credits. This applies both to players and AI.
@@ -2364,6 +2418,7 @@ AllowedFlightTimeReward  = {
 	['C-130J-30'] = true,
 	['CH-47Fbl1'] = true,
 	['Hercules'] = true,
+	['MV-22B'] = true,
 }
 
 -- ============================================================================
@@ -2405,6 +2460,7 @@ ewrs_defaultReference = "self" -- Default BRA reference. "self" means the player
 -- Valid values: "imperial" | "metric"
 ewrs_defaultMeasurements = "imperial" -- Default EWRS units. Players can change this via the F10 EWRS menu.
 ewrs_defaultShowTankers = false -- Show tanker contacts by default in picture reports.
+ewrs_defaultShowBullseye = false -- Show bullseye positions by default in picture reports: BE on hostile contacts and your own Bulls in the header. Players can change this via the F10 EWRS menu.
 ewrs_enableRedTeam = true -- Enables EWRS for red coalition players.
 ewrs_enableBlueTeam = true -- Enables EWRS for blue coalition players.
 ewrs_disableMessageWhenNoThreats = true -- Hides automated "no threats detected" messages. Has no effect when on-demand mode is enabled.
@@ -2493,6 +2549,7 @@ allowedPlanesModern = {
     "M-2000C",
     "AH-64D_BLK_II",
     "CH-47Fbl1",
+    "MV-22B",
     "C-130J-30",
     "UH-1H",
     "OH58D",
@@ -2598,6 +2655,7 @@ allowedPlanesRedModern = {
     "JF-17",
     "Mirage-F1CE",
     "Mirage-F1EE",
+    --"MV-22B",
     --"A-10A",
     --"A-10C",
     --"A-10C_2",
@@ -2695,6 +2753,7 @@ allowedPlanes = {
     "C-101CC",
     "C-130J-30",
     "CH-47Fbl1",
+    "MV-22B",
     "F-100D",
     "F-14A-135-GR",
     "F-14A-135-GR-Early",
@@ -2758,6 +2817,7 @@ allowedPlanesSharedColdwarPvP = {
     "C-101CC",
     "C-130J-30",
     "CH-47Fbl1",
+    "MV-22B",
     "F-100D",
     "F-14A-135-GR",
     "F-14A-135-GR-Early",
@@ -2833,6 +2893,7 @@ allowedPlanesBlueColdwarPvP = {
     "C-101CC",
     "C-130J-30",
     "CH-47Fbl1",
+    "MV-22B",
     "F-100D",
     "F-14A-135-GR",
     "F-14A-135-GR-Early",
@@ -2897,6 +2958,7 @@ allowedPlanesRed = {
     "C-101CC",
     "C-130J-30",
     "CH-47Fbl1",
+    "MV-22B",
     "F-100D",
     "F-14A-135-GR",
     "F-14A-135-GR-Early",
@@ -2963,6 +3025,7 @@ allowedPlanesRedColdwarPvP = {
     "C-101CC",
     "C-130J-30",
     "CH-47Fbl1",
+    "MV-22B",
     "F-100D",
     "F-14A-135-GR",
     "F-14A-135-GR-Early",
@@ -3025,6 +3088,7 @@ allowedPlanesVietnam = {
     "F-111C",
     "Bronco-OV-10A",
     "CH-47Fbl1",
+    --"MV-22B",
     "F-100D",
     "F-14A-135-GR",
     "F-14A-135-GR-Early",
@@ -3059,6 +3123,7 @@ allowedPlanesSharedVietnamPvP = {
     "F-111C",
     "Bronco-OV-10A",
     "CH-47Fbl1",
+    --"MV-22B",
     "F-100D",
     "F-14A-135-GR",
     "F-14A-135-GR-Early",
@@ -3110,6 +3175,7 @@ allowedPlanesBlueVietnamPvP = {
     "F-111C",
     "Bronco-OV-10A",
     "CH-47Fbl1",
+    --"MV-22B",
     "F-100D",
     "F-14A-135-GR",
     "F-14A-135-GR-Early",
@@ -3151,6 +3217,7 @@ allowedPlanesRedVietnam = {
     "MiG-15bis_FC",
     "MiG-19P",
     "MiG-21Bis",
+    --"MV-22B",
     -- "SU22",
     -- "A-4E-C",
     -- "Bronco-OV-10A",
@@ -3463,11 +3530,11 @@ ForbiddWeaponsInAllEra = {
     "weapons.bombs.RN-28", -- Nukes for the Mig-21
     -- "weapons.containers.ah-64d_radar",
     -- Missiles
-    "weapons.missiles.POBIT_F16V_AGM154C",
-    "weapons.missiles.POBIT_F16V_AGM84H",
-    "weapons.missiles.POBIT_F16V_AGM88F",
-    "weapons.missiles.F16V_GBU53",
-    "weapons.missiles.F16V_GBU39",
+    --"weapons.missiles.POBIT_F16V_AGM154C",
+    --"weapons.missiles.POBIT_F16V_AGM84H",
+    --"weapons.missiles.POBIT_F16V_AGM88F",
+    --"weapons.missiles.F16V_GBU53",
+    --"weapons.missiles.F16V_GBU39",
     -- "weapons.missiles.P_27TE",
     -- "weapons.missiles.P_27ET",
     -- "weapons.missiles.AIM_120C",
@@ -3568,6 +3635,10 @@ Testing = false
 -- ============================================================================
 -- Admin Commands
 -- ============================================================================
+-- Disables Zeus marker commands, including -destroy variants and -explode. Player -smoke still works.
+-- @gui label="Disable Zeus"
+DisableZeus = true
+
 -- Enable this option, then enter the command words below.
 -- @gui label="Enable admin commands"
 AdminCommands = false
@@ -3625,6 +3696,7 @@ end
 
 -- Older configs may omit the Huey. Allow it in Cold War and Vietnam unless the host turned it off.
 BlueSupplyHeloEnabled["BLUE_UH1H_SUPPLY_UNARMED"] = (Era == "Coldwar" or Era == "Gulfwar" or Era == "Vietnam") and BlueSupplyHeloEnabled["BLUE_UH1H_SUPPLY_UNARMED"] ~= false
+if Era ~= "Modern" then RedCapPlaneEnabled["RED_JF17_CAP_SD10x4_PL5Ex2"] = false end
 
 if env.mission.theatre ~= 'Caucasus' and env.mission.theatre ~= 'Syria' and env.mission.theatre ~= 'PersianGulf' then PvP = false end
 FootholdConfigLoadedOk = true
