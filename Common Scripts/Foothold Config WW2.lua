@@ -1051,6 +1051,7 @@ CaptureOnClearDelaySeconds = 5
 -- Rebuild cooldown. See Foothold Config.lua for details.
 RedRebuildCooldownSeconds = 2700
 BlueRebuildCooldownSeconds = 0
+ShowRebuildCooldownOnLabel = true
 
 FootholdConfigLoadedOk = true
 

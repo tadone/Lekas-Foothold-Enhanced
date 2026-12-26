@@ -1433,6 +1433,10 @@ CaptureOnClearDelaySeconds = 5
 RedRebuildCooldownSeconds = 2700
 BlueRebuildCooldownSeconds = 0
 
+-- Show "Repairs in N min" on the F10 label of zones in rebuild cooldown.
+-- Visible on enemy zones too, without Intel. Shows held supply deliveries as "(N held)".
+ShowRebuildCooldownOnLabel = true
+
 -- Allow BLUE players to enable or disable regular BLUE AI supply deliveries from the F10 radio menu.
 -- @gui disabledWhen="NoAIBlueSupplies|PvP:true"
 RadioMenuStopSupplies = false

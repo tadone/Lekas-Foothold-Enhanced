@@ -55702,6 +55702,35 @@ function ZoneCommander:weedOutRemainingUnits(opts)
 		return math.max(0, self._rebuildCooldownUntil - (now or timer.getAbsTime()))
 	end
 
+	function ZoneCommander:_rebuildCooldownLabelMinutes(now)
+		if ShowRebuildCooldownOnLabel == false or self.suspended then return nil end
+		local remaining = self:rebuildCooldownRemaining(now)
+		if remaining <= 0 then return nil end
+		return math.max(1, math.ceil(remaining / 60))
+	end
+
+	function ZoneCommander:_rebuildCooldownLabelText()
+		local minutes = self:_rebuildCooldownLabelMinutes()
+		if not minutes then return nil end
+		local text = string.format("Repairs in %d min", minutes)
+		local held = self._deferredSupplyDeliveries or 0
+		if held > 0 then text = text .. string.format(" (%d held)", held) end
+		return text
+	end
+
+	-- Redraw labels when the displayed cooldown minute or held count changes, and once when it ends.
+	function ZoneCommander:_refreshRebuildCooldownLabel(now)
+		local minutes = self:_rebuildCooldownLabelMinutes(now)
+		local held = minutes and (self._deferredSupplyDeliveries or 0) or 0
+		local signature = minutes and (minutes .. ":" .. held) or nil
+		if signature == self._rebuildCooldownLabelSignature then return end
+		self._rebuildCooldownLabelSignature = signature
+		self:updateLabel(coalition.side.BLUE)
+		if self.side == coalition.side.RED or GlobalSettings.pvpEnabled == true then
+			self:updateLabel(coalition.side.RED)
+		end
+	end
+
 	function ZoneCommander:_deferSupplyDelivery()
 		local cap = math.max(1, self:_regularSupplyUpgradeCount() or 1)
 		self._deferredSupplyDeliveries = math.min(cap, (self._deferredSupplyDeliveries or 0) + 1)
@@ -58147,6 +58176,8 @@ function ZoneCommander:weedOutRemainingUnits(opts)
 			self:_maintainBuiltState(builtMaintenanceNow)
 		end
 
+		self:_refreshRebuildCooldownLabel(now)
+
 		local empty = (next(self.built) == nil)
 
 		if empty and self.side ~= 0 and self.active then
@@ -59336,6 +59367,8 @@ function ZoneCommander:weedOutRemainingUnits(opts)
 			local intelRecoveryLabel = self:_regularSupplyLocalRecoveryLabelText(labelSide)
 			if intelRecoveryLabel then msg = msg .. "\n " .. intelRecoveryLabel end
 		end
+		local cooldownLabel = self:_rebuildCooldownLabelText()
+		if cooldownLabel then msg = msg .. "\n " .. cooldownLabel end
 		trigger.action.setMarkupText(labelId, msg)
 	end
 
